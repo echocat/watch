@@ -1,7 +1,7 @@
 package watch
 
 import (
-	"github.com/alecthomas/kingpin"
+	"github.com/alecthomas/kingpin/v2"
 	"github.com/mattn/go-colorable"
 	"io"
 	"os"

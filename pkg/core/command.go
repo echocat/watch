@@ -4,12 +4,13 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"github.com/alecthomas/kingpin"
+	"github.com/alecthomas/kingpin/v2"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 )
 
 var (
@@ -22,6 +23,8 @@ func newCommand() *command {
 
 type command struct {
 	Arguments []string
+
+	sysProcAttr *syscall.SysProcAttr
 
 	error    error
 	executed bool
@@ -41,6 +44,12 @@ func (this *command) ConfigureCli(cli *kingpin.Application) {
 		Short('s').
 		Default("0").
 		IntsVar(&this.successExitCodes)
+	shell := cli.Flag("shell", "Run directly (none) or join arguments with spaces for a shell (cmd, powershell, pwsh, nu, sh, bash, zsh, fish, dash, ksh). Use auto for the parent shell on Windows or $SHELL elsewhere.").
+		Default("none").
+		String()
+	cli.Action(func(*kingpin.ParseContext) error {
+		return this.useShell(*shell)
+	})
 }
 
 func (this *command) execute() {
@@ -51,10 +60,11 @@ func (this *command) execute() {
 	args := make([]string, len(this.Arguments))
 	copy(args, this.Arguments)
 	cmd := &exec.Cmd{
-		Path:   args[0],
-		Args:   args,
-		Stdout: os.Stdout,
-		Stderr: os.Stderr,
+		Path:        args[0],
+		Args:        args,
+		Stdout:      os.Stdout,
+		Stderr:      os.Stderr,
+		SysProcAttr: this.sysProcAttr,
 	}
 
 	if filepath.Base(cmd.Path) == cmd.Path {
