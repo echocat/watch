@@ -2,7 +2,7 @@ package watch
 
 import (
 	"bytes"
-	"github.com/alecthomas/kingpin"
+	"github.com/alecthomas/kingpin/v2"
 	"text/template"
 	"time"
 )

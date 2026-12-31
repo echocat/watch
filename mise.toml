@@ -1,0 +1,8 @@
+[tools]
+go = "latest"
+
+[tasks.build]
+run = "go build -o dist/"
+
+[tasks.test]
+run = "go test -v ./..."

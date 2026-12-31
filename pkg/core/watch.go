@@ -2,7 +2,7 @@ package watch
 
 import (
 	"fmt"
-	"github.com/alecthomas/kingpin"
+	"github.com/alecthomas/kingpin/v2"
 	"time"
 )
 
@@ -52,15 +52,16 @@ func (this *Watch) ConfigureCli(cli *kingpin.Application) {
 		Short('r').
 		Default(fmt.Sprint(this.ResetTerminalBeforeEachRun)).
 		BoolVar(&this.ResetTerminalBeforeEachRun)
-	cli.Action(func(*kingpin.ParseContext) error {
-		this.Execute()
-		return nil
-	})
 
 	this.Version.ConfigureCli(cli)
 	this.command.ConfigureCli(cli)
 	this.terminal.ConfigureCli(cli)
 	this.rendering.ConfigureCli(cli)
+
+	cli.Action(func(*kingpin.ParseContext) error {
+		this.Execute()
+		return nil
+	})
 }
 
 func (this *Watch) Execute() {

@@ -4,7 +4,42 @@ on:
   push:
 jobs:
   build:
-    name: Test
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go with mise
+        uses: jdx/mise-action@v5
+        with:
+          cache: false
+
+      - name: Get dependencies
+        run: mise exec -- go mod download
+
+      - name: Test Build
+        shell: bash
+        run: |
+          export LDFLAGS="-X main.version=TEST${GITHUB_REF_NAME}TEST -X main.revision=TEST${GITHUB_SHA}TEST -X main.built=`date -u +%Y-%m-%dT%H:%M:%SZ`"
+          mise run build -ldflags "$LDFLAGS"
+          dist/watch --version | grep " Version:    TEST${GITHUB_REF_NAME}TEST"
+          dist/watch --version | grep " Revision:   TEST${GITHUB_SHA}TEST"
+
+      - name: Tests
+        run: mise run test
+
+  release:
+    name: Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -13,29 +48,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
+      - name: Set up Go with mise
+        uses: jdx/mise-action@v5
         with:
-          go-version-file: go.mod
-
-      - name: Get dependencies
-        run: |
-          go mod download
-
-      - name: Test Build
-        run: |
-          export LDFLAGS="-X main.version=TEST${GITHUB_REF_NAME}TEST -X main.revision=TEST${GITHUB_SHA}TEST -X main.built=`date -u +%Y-%m-%dT%H:%M:%SZ`"
-          go build -ldflags "$LDFLAGS" -o dist/watch-linux-amd64 .
-          dist/watch-linux-amd64 --version | grep " Version:    TEST${GITHUB_REF_NAME}TEST"
-          dist/watch-linux-amd64 --version | grep " Revision:   TEST${GITHUB_SHA}TEST"
-
-      - name: Tests
-        run: |
-          go test -v ./...
+          cache: false
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
-        if: startsWith(github.ref, 'refs/tags/')
         with:
           version: "~> v2"
           args: release --clean
